@@ -1,0 +1,3 @@
+libzim>=4.0,<5
+Pillow>=10
+prompt-toolkit>=3.0.52,<4

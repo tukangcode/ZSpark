@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZSpark — Universal ZIM Pack &amp; Repack Studio (Experimental)</title>
+<script>
+  try {
+    const t = localStorage.getItem('zspark_theme');
+    if (t === 'light' || t === 'hanime') document.documentElement.dataset.theme = t;
+  } catch {}
+</script>
+<style>
+  :root {
+    --bg:#121320; --bg2:#181a2b; --panel:#1f2136; --panel2:#272a44; --line:#343857;
+    --txt:#f2f3fb; --mut:#a9aec9; --acc:#7561bb; --acc2:#9a7ad0; --ok:#3ecf8e; --warn:#f5b53f; --err:#f2555a;
+  }
+  [data-theme="light"] {
+    --bg:#f8f7fb; --bg2:#ffffff; --panel:#ffffff; --panel2:#f2effa; --line:#dcd6ea;
+    --txt:#221f38; --mut:#66607d; --acc:#5946a6; --acc2:#7b62d4; --ok:#1c8c5e; --warn:#b87d14; --err:#c93338;
+  }
+  [data-theme="hanime"] {
+    --bg:#0e0d15; --bg2:#15131f; --panel:#1c1929; --panel2:#241f33; --line:#342c47;
+    --txt:#f7eff8; --mut:#b0a2c2; --acc:#e84d8a; --acc2:#b06cf6; --ok:#3ecf8e; --warn:#f5b53f; --err:#f2555a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 24px;background:var(--bg2);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(245,181,63,.16);color:var(--warn);border:1px solid rgba(245,181,63,.35)}
+  .wrap{max-width:1060px;margin:22px auto;padding:0 18px 40px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .tab{padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);cursor:pointer;font-weight:600}
+  .tab.active{background:var(--acc);border-color:var(--acc);color:#fff}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .panel h2{margin:0 0 10px;font-size:16px}
+  .sub{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+  .field label{font-size:12.5px;font-weight:600;color:var(--mut)}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+  textarea{min-height:84px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button{padding:9px 15px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px inherit;cursor:pointer}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.err{background:rgba(242,85,90,.16);border-color:var(--err);color:var(--err)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;max-height:360px;font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  .hidden{display:none!important}
+  .note{padding:10px 14px;border-radius:10px;background:rgba(245,181,63,.1);border:1px solid rgba(245,181,63,.3);color:var(--txt);font-size:12.5px;margin-bottom:16px}
+  .ok{color:var(--ok)} .bad{color:var(--err)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span>⚡ ZSpark</span>
+    <span class="badge" data-i18n="exp">EXPERIMENTAL</span>
+  </div>
+  <div class="row">
+    <select id="langSel" aria-label="Language" style="width:auto">
+      <option value="en">English</option>
+      <option value="id">Bahasa Indonesia</option>
+      <option value="es">Español</option>
+      <option value="zh">简体中文</option>
+      <option value="ru">Русский</option>
+    </select>
+    <button id="btnTheme" title="Dark → Light → Hanime 🌸">◐ Theme</button>
+    <button class="err" id="btnQuit" data-i18n="quit">Stop Server</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="note" data-i18n="banner">
+    <b>Experimental Standalone Tool:</b> Works on <b>any</b> ZIM file (Kiwix, Wikipedia, Luna, Lilith, custom) at the file &amp; metadata level, plus recognizes Lilith/Luna catalogs. Always keep a backup of your original ZIM — ZSpark never overwrites source archives.
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="inspect" data-i18n="t_inspect">1. Inspect &amp; Verify</button>
+    <button class="tab" data-tab="extract" data-i18n="t_extract">2. Extract / Unpack</button>
+    <button class="tab" data-tab="pack" data-i18n="t_pack">3. Pack Folder → ZIM</button>
+    <button class="tab" data-tab="repack" data-i18n="t_repack">4. Repack / Patch ZIM</button>
+    <button class="tab" data-tab="split" data-i18n="t_split">5. Split FAT32</button>
+  </nav>
+
+  <!-- 1. Inspect & Verify -->
+  <section class="panel" id="pane-inspect">
+    <h2 data-i18n="h_inspect">Inspect &amp; Verify Any ZIM</h2>
+    <p class="sub" data-i18n="s_inspect">Check internal libzim checksum, SHA-256, metadata, catalog layout, broken HTML/CSS links, or browse entries.</p>
+    <div class="field"><label>ZIM File Path</label><input type="text" id="inPath" placeholder="E:\ZIMs\archive.zim"></div>
+    <div class="row" style="margin-bottom:10px">
+      <label><input type="checkbox" id="inSha" checked> Compute SHA-256</label>
+      <label><input type="checkbox" id="inLinks"> Check HTML/CSS links</label>
+      <input type="text" id="inPrefix" placeholder="Optional entry prefix (e.g. articles/)" style="width:240px">
+    </div>
+    <div class="row">
+      <button class="pri" id="btnVerify">Verify Checksum</button>
+      <button id="btnInspect">Inspect Metadata &amp; Catalog</button>
+      <button id="btnEntries">List Entries</button>
+    </div>
+    <pre id="outInspect">Ready.</pre>
+  </section>
+
+  <!-- 2. Extract -->
+  <section class="panel hidden" id="pane-extract">
+    <h2 data-i18n="h_extract">Extract / Unpack ZIM</h2>
+    <p class="sub">Safely unpack all files (<code>*</code>) or specific paths / folders ending in <code>/</code> into a brand new directory.</p>
+    <div class="grid2">
+      <div class="field"><label>Source ZIM Path</label><input type="text" id="exPath" placeholder="E:\ZIMs\archive.zim"></div>
+      <div class="field"><label>New Output Folder</label><input type="text" id="exOut" placeholder="E:\ZIMs\unpacked"></div>
+    </div>
+    <div class="field"><label>Paths to extract (one per line, or * for all)</label><textarea id="exPicks">*</textarea></div>
+    <button class="pri" id="btnExtract">Extract Files</button>
+    <pre id="outExtract">Ready.</pre>
+  </section>
+
+  <!-- 3. Pack Folder -->
+  <section class="panel hidden" id="pane-pack">
+    <h2 data-i18n="h_pack">Pack Any Folder → ZIM</h2>
+    <p class="sub">Package any folder of static HTML, docs, images, or media into a Kiwix-ready verified ZIM archive.</p>
+    <div class="grid2">
+      <div class="field"><label>Source Folder</label><input type="text" id="pkSrc" placeholder="E:\site_folder"></div>
+      <div class="field"><label>Output .zim Path</label><input type="text" id="pkOut" placeholder="E:\out\my_archive.zim"></div>
+      <div class="field"><label>Title</label><input type="text" id="pkTitle" placeholder="My Offline Archive"></div>
+      <div class="field"><label>Language (ISO-639-3)</label><input type="text" id="pkLang" value="eng" maxlength="3"></div>
+      <div class="field"><label>Creator</label><input type="text" id="pkCreator" placeholder="Author / Organization"></div>
+      <div class="field"><label>Publisher</label><input type="text" id="pkPub" value="ZSpark"></div>
+      <div class="field"><label>Main Entry (blank = auto index.html)</label><input type="text" id="pkMain" placeholder="index.html"></div>
+      <div class="field"><label>Description</label><input type="text" id="pkDesc" placeholder="Short description"></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <label><input type="checkbox" id="pkFt" checked> Full-text index</label>
+      <label><input type="checkbox" id="pkLow"> Low RAM (1 worker)</label>
+      <label><input type="checkbox" id="pkForce"> Replace existing output</label>
+    </div>
+    <button class="pri" id="btnPack">Pack &amp; Verify ZIM</button>
+    <pre id="outPack">Ready.</pre>
+  </section>
+
+  <!-- 4. Repack / Patch -->
+  <section class="panel hidden" id="pane-repack">
+    <h2 data-i18n="h_repack">Universal Repack / Patch Any ZIM</h2>
+    <p class="sub">Modify metadata, add/replace files, remove paths/prefixes, or rebuild full-text index into a brand-new verified ZIM. Source file is never modified.</p>
+    <div class="grid2">
+      <div class="field"><label>Source ZIM Path</label><input type="text" id="rpSrc" placeholder="E:\ZIMs\original.zim"></div>
+      <div class="field"><label>New Output .zim Path</label><input type="text" id="rpOut" placeholder="E:\ZIMs\patched.zim"></div>
+      <div class="field"><label>Override Title (blank = keep)</label><input type="text" id="rpTitle"></div>
+      <div class="field"><label>Override Language (blank = keep)</label><input type="text" id="rpLang" maxlength="3"></div>
+      <div class="field"><label>Override Creator (blank = keep)</label><input type="text" id="rpCreator"></div>
+      <div class="field"><label>Override Description (blank = keep)</label><input type="text" id="rpDesc"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Add / Replace files (one per line: LOCAL_PATH:ZIM_PATH)</label><textarea id="rpAdd" placeholder="E:\edits\index.html:index.html"></textarea></div>
+      <div class="field"><label>Remove paths or folder prefixes ending in / (one per line)</label><textarea id="rpRem" placeholder="ads/&#10;old_page.html"></textarea></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <label>Full-text index:
+        <select id="rpFt" style="width:auto">
+          <option value="keep">Keep source setting</option>
+          <option value="true">Enable</option>
+          <option value="false">Disable</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="rpLow"> Low RAM (1 worker)</label>
+      <label><input type="checkbox" id="rpForce"> Replace existing output</label>
+    </div>
+    <button class="pri" id="btnRepack">Repack &amp; Verify ZIM</button>
+    <pre id="outRepack">Ready.</pre>
+  </section>
+
+  <!-- 5. Split FAT32 -->
+  <section class="panel hidden" id="pane-split">
+    <h2 data-i18n="h_split">Split ZIM for FAT32 (.zimaa / .zimab)</h2>
+    <p class="sub">Split any large ZIM into Kiwix-compatible chunks with full SHA-256 verification.</p>
+    <div class="grid2">
+      <div class="field"><label>Source ZIM Path</label><input type="text" id="spSrc" placeholder="E:\ZIMs\large.zim"></div>
+      <div class="field"><label>Output Folder</label><input type="text" id="spOut" placeholder="F:\ZIM_Split"></div>
+      <div class="field"><label>Chunk Size (MiB)</label><input type="number" id="spMib" value="2048" min="1" max="4000"></div>
+    </div>
+    <button class="pri" id="btnSplit">Split &amp; Verify</button>
+    <pre id="outSplit">Ready.</pre>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const I18N = {
+  en: { exp:'EXPERIMENTAL', quit:'Stop Server', t_inspect:'1. Inspect & Verify', t_extract:'2. Extract / Unpack', t_pack:'3. Pack Folder → ZIM', t_repack:'4. Repack / Patch ZIM', t_split:'5. Split FAT32' },
+  id: { exp:'EKSPERIMENTAL', quit:'Matikan Server', t_inspect:'1. Periksa & Verifikasi', t_extract:'2. Ekstrak / Unpack', t_pack:'3. Pack Folder → ZIM', t_repack:'4. Repack / Patch ZIM', t_split:'5. Pecah FAT32' },
+  es: { exp:'EXPERIMENTAL', quit:'Detener Servidor', t_inspect:'1. Inspeccionar y Verificar', t_extract:'2. Extraer / Desempaquetar', t_pack:'3. Empaquetar Carpeta → ZIM', t_repack:'4. Reempaquetar / Parchear ZIM', t_split:'5. Dividir FAT32' },
+  zh: { exp:'实验性', quit:'停止服务', t_inspect:'1. 检查与验证', t_extract:'2. 解包 / 提取', t_pack:'3. 文件夹打包 → ZIM', t_repack:'4. 通用重打包 / 修补 ZIM', t_split:'5. FAT32 分卷' },
+  ru: { exp:'ЭКСПЕРИМЕНТАЛЬНО', quit:'Остановить сервер', t_inspect:'1. Проверка и инспекция', t_extract:'2. Распаковка', t_pack:'3. Упаковать папку → ZIM', t_repack:'4. Перепаковка / патч ZIM', t_split:'5. Разбить для FAT32' },
+};
+function applyLang(code) {
+  const dict = I18N[code] || I18N.en;
+  $$('[data-i18n]').forEach(el => { const k = el.dataset.i18n; if (dict[k]) el.textContent = dict[k]; });
+  try { localStorage.setItem('zspark_lang', code); } catch {}
+}
+$('#langSel').onchange = () => applyLang($('#langSel').value);
+try { const saved = localStorage.getItem('zspark_lang'); if (saved && I18N[saved]) { $('#langSel').value = saved; applyLang(saved); } } catch {}
+
+$('#btnTheme').onclick = () => {
+  const order = ['dark', 'light', 'hanime'];
+  const cur = document.documentElement.dataset.theme || 'dark';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('zspark_theme', next); } catch {}
+};
+
+$$('.tab').forEach(btn => btn.onclick = () => {
+  $$('.tab').forEach(b => b.classList.toggle('active', b === btn));
+  $$('section.panel').forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + btn.dataset.tab));
+});
+
+async function post(url, body, outEl) {
+  outEl.textContent = 'Working…';
+  try {
+    const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','X-ZSpark-Req':'1'}, body: JSON.stringify(body) });
+    const d = await r.json();
+    outEl.textContent = JSON.stringify(d, null, 2);
+  } catch (e) {
+    outEl.textContent = 'Error: ' + e.message;
+  }
+}
+
+$('#btnVerify').onclick = () => post('/api/verify', { path: $('#inPath').value.trim(), sha256: $('#inSha').checked }, $('#outInspect'));
+$('#btnInspect').onclick = () => post('/api/inspect', { path: $('#inPath').value.trim(), check_links: $('#inLinks').checked }, $('#outInspect'));
+$('#btnEntries').onclick = () => post('/api/entries', { path: $('#inPath').value.trim(), prefix: $('#inPrefix').value.trim(), limit: 300 }, $('#outInspect'));
+$('#btnExtract').onclick = () => post('/api/extract', { path: $('#exPath').value.trim(), output: $('#exOut').value.trim(), picks: $('#exPicks').value }, $('#outExtract'));
+$('#btnPack').onclick = () => post('/api/pack', {
+  source_dir: $('#pkSrc').value.trim(), output_zim: $('#pkOut').value.trim(),
+  title: $('#pkTitle').value.trim(), language: $('#pkLang').value.trim() || 'eng',
+  creator: $('#pkCreator').value.trim(), publisher: $('#pkPub').value.trim() || 'ZSpark',
+  main_path: $('#pkMain').value.trim(), description: $('#pkDesc').value.trim(),
+  ftindex: $('#pkFt').checked, low_memory: $('#pkLow').checked, force: $('#pkForce').checked,
+}, $('#outPack'));
+$('#btnRepack').onclick = () => {
+  const meta = {};
+  if ($('#rpTitle').value.trim()) meta.Title = $('#rpTitle').value.trim();
+  if ($('#rpLang').value.trim()) meta.Language = $('#rpLang').value.trim();
+  if ($('#rpCreator').value.trim()) meta.Creator = $('#rpCreator').value.trim();
+  if ($('#rpDesc').value.trim()) meta.Description = $('#rpDesc').value.trim();
+  const ftVal = $('#rpFt').value;
+  post('/api/repack', {
+    source_zim: $('#rpSrc').value.trim(), output_zim: $('#rpOut').value.trim(),
+    metadata: meta, add_files: $('#rpAdd').value, remove_paths: $('#rpRem').value,
+    ftindex: ftVal === 'keep' ? null : ftVal === 'true',
+    low_memory: $('#rpLow').checked, force: $('#rpForce').checked,
+  }, $('#outRepack'));
+};
+$('#btnSplit').onclick = () => post('/api/split', { source_zim: $('#spSrc').value.trim(), output_dir: $('#spOut').value.trim(), chunk_mib: Number($('#spMib').value || 2048) }, $('#outSplit'));
+$('#btnQuit').onclick = async () => {
+  await fetch('/api/shutdown', { method:'POST', headers:{'Content-Type':'application/json','X-ZSpark-Req':'1'}, body:'{}' });
+  document.body.innerHTML = '<div style="padding:40px;text-align:center"><h2>ZSpark server stopped.</h2><p>You can close this tab.</p></div>';
+};
+</script>
+</body>
+</html>
