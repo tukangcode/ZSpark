@@ -2,7 +2,7 @@
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
-> **⚠️ PERANGKAT LUNAK EKSPERIMENTAL (`v0.1.0-experimental`)**  
+> **⚠️ PERANGKAT LUNAK EKSPERIMENTAL (`v0.1.1`)**  
 > ZSpark adalah tool mandiri (independen) berstatus **eksperimental** yang dipisahkan dari [ZIMS (ZIM Maker Studio)](https://github.com/tukangcode/ZIMS). Selalu simpan cadangan file `.zim` asli dan verifikasi hasil arsip di [Kiwix](https://kiwix.org/) sebelum menghapus file lama.
 
 **ZSpark** memungkinkan kamu mengelola file **ZIM** secara langsung **tanpa perlu membuka Lilith, Luna, atau Hub**. Satu paket ringan dengan 3 antarmuka:

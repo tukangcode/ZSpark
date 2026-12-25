@@ -2,7 +2,7 @@
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
-> **⚠️ 实验性软件 (`v0.1.0-experimental`)**  
+> **⚠️ 实验性软件 (`v0.1.1`)**  
 > ZSpark 是从 [ZIMS (ZIM Maker Studio)](https://github.com/tukangcode/ZIMS) 拆分出来的独立实验性工具。请始终保留原始 `.zim` 文件备份，并在 [Kiwix](https://kiwix.org/) 中验证生成结果。
 
 **ZSpark** 让你无需启动 Lilith 或 Luna 即可直接处理 **ZIM 归档**，集成 **CLI 命令行**、**键盘 TUI 菜单** 和 **轻量级本地 Web UI**（`http://127.0.0.1:8790`，仅监听本机，支持深色/浅色/Hanime 三种主题与 5 种界面语言）。

@@ -2,7 +2,7 @@
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
-> **⚠️ SOFTWARE EXPERIMENTAL (`v0.1.0-experimental`)**  
+> **⚠️ SOFTWARE EXPERIMENTAL (`v0.1.1`)**  
 > ZSpark es una herramienta independiente y experimental derivada de [ZIMS (ZIM Maker Studio)](https://github.com/tukangcode/ZIMS). Conserva siempre una copia de seguridad de tus archivos `.zim` originales y verifica el resultado en [Kiwix](https://kiwix.org/).
 
 **ZSpark** permite trabajar directamente con archivos **ZIM** sin abrir Lilith ni Luna, ofreciendo **CLI**, **TUI de teclado** y una **Web UI local ligera** (`http://127.0.0.1:8790`).
