@@ -18,7 +18,7 @@ from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input.defaults import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
-from zspark import cli, packer, reader, tui, web
+from zspark import cli, libzim_compat, packer, reader, tui, web
 
 
 class ZSparkCoreTests(unittest.TestCase):
@@ -198,6 +198,69 @@ class ZSparkCoreTests(unittest.TestCase):
         rep = post('/api/repack', {'source_zim': out_zim, 'output_zim': rep_zim, 'metadata': {'Title': 'Web Patched'}, 'remove_paths': 'ads/'})
         self.assertTrue(rep['ok'], rep)
         self.assertEqual(rep['removed'], 1)
+
+    def test_large_zim_compat_and_doctor(self):
+        import ctypes
+        from unittest.mock import patch
+
+        res = libzim_compat.ensure_large_zim_support()
+        self.assertTrue(res['ok'], res)
+        self.assertEqual(res, libzim_compat.ensure_large_zim_support())
+
+        cmd = [sys.executable, '-B', '-X', 'utf8', str(ROOT / 'zspark.py'), 'doctor']
+        doc = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        self.assertIn('libzim.large_zim OK', doc.stdout)
+
+        saved = libzim_compat._RESULT
+        try:
+            libzim_compat._RESULT = None
+            with patch.object(libzim_compat.sys, 'platform', 'linux'), \
+                 patch.object(libzim_compat.ctypes, 'sizeof', return_value=8):
+                self.assertEqual(libzim_compat.ensure_large_zim_support()['status'], 'native_64bit')
+            libzim_compat._RESULT = None
+            with patch.object(libzim_compat.sys, 'platform', 'linux'), \
+                 patch.object(libzim_compat.ctypes, 'sizeof', return_value=4):
+                self.assertFalse(libzim_compat.ensure_large_zim_support()['ok'])
+        finally:
+            libzim_compat._RESULT = saved
+
+    @unittest.skipUnless(os.environ.get('ZSPARK_TEST_LARGE_ZIM') == '1',
+                         'Set ZSPARK_TEST_LARGE_ZIM=1 to run >2 GiB pack + repack tests')
+    def test_large_zim_over_2gib_pack_and_repack(self):
+        import struct
+
+        big_dir = self.root / 'big_site'
+        (big_dir / 'media').mkdir(parents=True)
+        (big_dir / 'index.html').write_text('<html><head><title>Big ZSpark</title></head><body>Big</body></html>', encoding='utf-8')
+        chunk = os.urandom(1024 * 1024)
+        sample = self.root / 'sample300m.mp4'
+        with sample.open('wb') as fh:
+            for _ in range(300):
+                fh.write(chunk)
+        for i in range(8):  # 2.4 GiB
+            os.link(sample, big_dir / 'media' / f'v{i}.mp4')
+
+        big_zim = self.root / 'big_packed.zim'
+        packed = packer.pack_folder(big_dir, big_zim, title='Big Pack', enable_ftindex=False)
+        self.assertTrue(packed['ok'])
+        self.assertGreater(packed['size'], 2 * 1024**3)
+        with big_zim.open('rb') as fh:
+            hdr = fh.read(80)
+        csum_pos = struct.unpack('<IHH16sIIQQQQIIQ', hdr)[-1]
+        self.assertEqual(csum_pos + 16, big_zim.stat().st_size)
+
+        # Repack the >2 GiB archive (verifies streaming repack + 64-bit writer)
+        repacked_zim = self.root / 'big_repacked.zim'
+        rep = packer.repack_archive(
+            big_zim, repacked_zim,
+            metadata_overrides={'Title': 'Big Repacked'},
+            enable_ftindex=False,
+        )
+        self.assertTrue(rep['ok'])
+        self.assertGreater(rep['size'], 2 * 1024**3)
+        ver = reader.verify_archive(repacked_zim, compute_sha256=False)
+        self.assertTrue(ver['ok'], ver)
+        self.assertEqual(ver['title'], 'Big Repacked')
 
 
 if __name__ == '__main__':

@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from . import reader as R
+from . import libzim_compat, reader as R
 
 _TITLE_RE = re.compile(r'<title[^>]*>(.*?)</title>', re.I | re.S)
 HASH_BUF = 1024 * 1024
@@ -142,6 +142,7 @@ def pack_folder(source_dir, output_zim, *, title='', name='', language='eng',
                 low_memory=False, force=False, progress_cb=None, stop_event=None):
     """Pack any directory of static web/document/media files into a verified ZIM archive."""
     from libzim.writer import Creator, FileProvider, Hint
+    libzim_compat.ensure_large_zim_support()
 
     src_root = Path(source_dir).expanduser().resolve(strict=True)
     if not src_root.is_dir():
@@ -266,6 +267,7 @@ def repack_archive(source_zim, output_zim, *, metadata_overrides=None,
     Never modifies the original source ZIM.
     """
     from libzim.writer import Blob, ContentProvider, Creator, FileProvider, Hint
+    libzim_compat.ensure_large_zim_support()
 
     src_path = Path(source_zim).expanduser().resolve(strict=True)
     target = Path(output_zim).expanduser().absolute()
@@ -289,25 +291,29 @@ def repack_archive(source_zim, output_zim, *, metadata_overrides=None,
     remove_list = [str(p).replace('\\', '/').lstrip('/') for p in (remove_paths or []) if str(p).strip()]
     overrides = {k: str(v).strip() for k, v in (metadata_overrides or {}).items() if v is not None and str(v).strip()}
 
-    class _BytesProvider(ContentProvider):
-        def __init__(self, data):
+    class _ArchiveItemProvider(ContentProvider):
+        def __init__(self, item):
             super().__init__()
-            self._data = data
+            self._item = item
+            self._size = item.size
         def get_size(self):
-            return len(self._data)
+            return self._size
         def gen_blob(self):
-            view = memoryview(self._data)
-            for off in range(0, len(view), HASH_BUF):
-                yield Blob(bytes(view[off:off + HASH_BUF]))
+            view = memoryview(self._item.content)
+            try:
+                for off in range(0, len(view), HASH_BUF):
+                    yield Blob(bytes(view[off:off + HASH_BUF]))
+            finally:
+                view.release()
 
     class _CopiedItem:
-        def __init__(self, rel, mime, title, data, is_front):
-            self._path, self._mime, self._title, self._data, self._front = rel, mime, title, data, is_front
+        def __init__(self, rel, mime, title, item, is_front):
+            self._path, self._mime, self._title, self._item, self._front = rel, mime, title, item, is_front
         def get_path(self): return self._path
         def get_mimetype(self): return self._mime
         def get_title(self): return self._title
         def get_hints(self): return {Hint.FRONT_ARTICLE: self._front}
-        def get_contentprovider(self): return _BytesProvider(self._data)
+        def get_contentprovider(self): return _ArchiveItemProvider(self._item)
 
     class _FileItem:
         def __init__(self, full, mime, rel, item_title, is_front):
@@ -413,10 +419,9 @@ def repack_archive(source_zim, output_zim, *, metadata_overrides=None,
                         continue
                     item = entry.get_item()
                     mime = item.mimetype or guess_mime(rel)
-                    data = bytes(item.content)
                     is_html = mime.startswith('text/html') or mime.startswith('application/xhtml')
                     is_front = (rel == resolved_main) or is_html
-                    creator.add_item(_CopiedItem(rel, mime, entry.title or Path(rel).name, data, is_front))
+                    creator.add_item(_CopiedItem(rel, mime, entry.title or Path(rel).name, item, is_front))
                     written_paths.add(rel)
                     kept += 1
                     if progress_cb and (idx % 25 == 0 or idx == arch.entry_count):

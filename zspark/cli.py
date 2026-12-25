@@ -120,6 +120,10 @@ def doctor():
     try:
         from libzim.writer import Creator, FileProvider, Hint  # noqa: F401
         print('  libzim.writer    OK')
+        from . import libzim_compat
+        compat = libzim_compat.ensure_large_zim_support()
+        tag = 'OK' if compat.get('ok') else 'warn'
+        print(f'  libzim.large_zim {tag} ({compat.get("status")}: {compat.get("detail")})')
     except Exception as exc:
         missing.append('libzim.writer')
         print(f'  libzim.writer    missing ({exc})')
